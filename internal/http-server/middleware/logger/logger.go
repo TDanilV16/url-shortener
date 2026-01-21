@@ -37,6 +37,8 @@ func New(log *slog.Logger) func(next http.Handler) http.Handler {
 					slog.String("duration", time.Since(tStart).String()),
 				)
 			}()
+
+			next.ServeHTTP(ww, r)
 		}
 
 		return http.HandlerFunc(fn)

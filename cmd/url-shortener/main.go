@@ -2,9 +2,11 @@ package main
 
 import (
 	"log/slog"
+	"net/http"
 	"os"
 	"url-shortener/internal/config"
-	"url-shortener/internal/http-server/middleware/logger"
+	"url-shortener/internal/http-server/handlers/url/save"
+	mwLogger "url-shortener/internal/http-server/middleware/logger"
 	"url-shortener/internal/lib/logger/sl"
 	"url-shortener/internal/storage/sqlite"
 
@@ -23,20 +25,48 @@ func main() {
 
 	log := setupLogger(cfg.Env)
 
-	log.Info("starting server", slog.String("address", cfg.Address))
 	log.Debug("logger debug mode enabled")
 
 	s, err := sqlite.New(cfg.StoragePath)
 	if err != nil {
 		log.Error("failed to initialize storage", sl.Err(err))
+		os.Exit(1)
 	}
 
 	router := chi.NewRouter()
 
 	router.Use(middleware.RequestID)
-	router.Use(logger.New(log))
+	router.Use(mwLogger.New(log))
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.URLFormat)
+
+	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	})
+
+	router.Post("/save", save.New(log, s))
+
+	log.Info("starting server", slog.String("address", cfg.Address))
+
+	//done := make(chan os.Signal, 1)
+	//signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+
+	srv := &http.Server{
+		Addr:    cfg.Address,
+		Handler: router,
+	}
+
+	srv.ListenAndServe()
+
+	//go func() {
+	//	if err := srv.ListenAndServe(); err != nil {
+	//		log.Error("failed to start server", sl.Err(err))
+	//	}
+	//}()
+	//
+	//<-done
+	log.Info("shutting down server")
 }
 
 func setupLogger(env string) *slog.Logger {
