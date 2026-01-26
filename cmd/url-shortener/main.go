@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"url-shortener/internal/config"
 	"url-shortener/internal/http-server/handlers/url/redirect"
 	"url-shortener/internal/http-server/handlers/url/remove"
@@ -60,8 +62,8 @@ func main() {
 
 	log.Info("starting server", slog.String("address", cfg.Address))
 
-	//done := make(chan os.Signal, 1)
-	//signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	done := make(chan os.Signal, 1)
+	signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
 
 	srv := &http.Server{
 		Addr:    cfg.Address,
@@ -70,13 +72,13 @@ func main() {
 
 	srv.ListenAndServe()
 
-	//go func() {
-	//	if err := srv.ListenAndServe(); err != nil {
-	//		log.Error("failed to start server", sl.Err(err))
-	//	}
-	//}()
-	//
-	//<-done
+	go func() {
+		if err := srv.ListenAndServe(); err != nil {
+			log.Error("failed to start server", sl.Err(err))
+		}
+	}()
+
+	<-done
 	log.Info("shutting down server")
 }
 
