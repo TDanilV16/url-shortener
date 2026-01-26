@@ -47,7 +47,14 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	router.Post("/save", save.New(log, s))
+	router.Route("/{url}", func(r chi.Router) {
+		r.Use(middleware.BasicAuth("url-shortener", map[string]string{
+			cfg.User: cfg.Password,
+		}))
+
+		r.Post("/save", save.New(log, s))
+	})
+
 	router.Get("/{alias}", redirect.New(log, s))
 	router.Delete("/{alias}", remove.New(log, s))
 

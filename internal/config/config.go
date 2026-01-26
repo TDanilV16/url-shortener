@@ -18,6 +18,9 @@ type HTTPServer struct {
 	Address     string `yaml:"address" env-default:"0.0.0.0:8080"`
 	Timeout     string `yaml:"timeout" env-default:"5s"`
 	IdleTimeout string `yaml:"idle_timeout" env-default:"60s"`
+
+	User     string `yaml:"user" env-required:"true"`
+	Password string `yaml:"password" env-required:"true" env:"HTTP_SERVER_PASSWORD"`
 }
 
 func MustLoad() *Config {
