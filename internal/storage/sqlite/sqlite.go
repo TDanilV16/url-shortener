@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"url-shortener/internal/storage"
 
 	"github.com/mattn/go-sqlite3"
 	_ "github.com/mattn/go-sqlite3"
@@ -82,11 +83,28 @@ func (s *Storage) GetURL(alias string) (string, error) {
 
 	err = stmt.QueryRow(alias).Scan(&resURL)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", sql.ErrNoRows
+		return "", storage.ErrURLNotFound
 	}
 	if err != nil {
 		return "", fmt.Errorf("%s: failed execute statement: %w", op, err)
 	}
 
 	return resURL, nil
+}
+
+func (s *Storage) RemoveURL(alias string) error {
+	const op = "storage.sqlite.RemoveURL"
+
+	stmt, err := s.db.Prepare("DELETE FROM url WHERE alias = ?")
+	if err != nil {
+		return fmt.Errorf("%s: prepare statement: %w", op, err)
+	}
+	defer stmt.Close()
+
+	_, err = stmt.Exec(alias)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

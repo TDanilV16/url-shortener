@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"url-shortener/internal/config"
+	"url-shortener/internal/http-server/handlers/url/redirect"
+	"url-shortener/internal/http-server/handlers/url/remove"
 	"url-shortener/internal/http-server/handlers/url/save"
 	mwLogger "url-shortener/internal/http-server/middleware/logger"
 	"url-shortener/internal/lib/logger/sl"
@@ -46,6 +48,8 @@ func main() {
 	})
 
 	router.Post("/save", save.New(log, s))
+	router.Get("/{alias}", redirect.New(log, s))
+	router.Delete("/{alias}", remove.New(log, s))
 
 	log.Info("starting server", slog.String("address", cfg.Address))
 
